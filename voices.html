@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zayn’s voice check</title>
+<style>
+body{margin:8vh auto;padding:0 20px;max-width:540px;background:#fff7e6;color:#241735;font:bold 18px/1.45 system-ui}
+section{padding:20px;background:white;border:3px solid;border-radius:20px;box-shadow:0 5px;margin:24px 0}
+button,a{color:inherit;font:inherit}button{padding:10px 16px;border:2px solid;border-radius:12px;background:#ffd447;cursor:pointer}
+audio{width:100%}h2{font-size:21px;margin:0}p{font-size:16px}
+</style>
+<a href="/">← Back to the game</a>
+<h1>Zayn’s voice check 🎙️</h1>
+<q>My knight on C6 can grab your queen on E5!</q>
+<section><h2>Kokoro · Fenrir</h2>
+<p id="statusText" role="status">Loading the local voice model. The first download may take a minute.</p>
+<audio id="sample" controls hidden></audio>
+</section>
+<section><h2>Browser voice</h2><p>Same line, using the game’s fallback settings.</p>
+<button id="nativePlay">▶ Play browser voice</button></section>
+<script>
+const line='My knight on See 6 can grab your queen on Ee 5!'
+nativePlay.onclick=()=>{
+ sample.pause()
+ speechSynthesis.cancel()
+ const u=new SpeechSynthesisUtterance(line)
+ u.lang='en-US';u.rate=1.03;u.pitch=1.12;u.volume=0.4
+ speechSynthesis.speak(u)
+}
+sample.onplay=()=>window.speechSynthesis?.cancel()
+const fail=e=>statusText.textContent='Fenrir failed during '+(e.stage||'worker startup')+'. '+(e.message||e.error||'Reload to retry.')
+try{
+ const worker=new Worker('zayn-voice.js?local=1',{type:'module'})
+ let started
+ worker.onerror=fail
+ worker.onmessage=({data})=>{
+  if(data.stage&&!data.error){statusText.textContent=data.stage+'…';return}
+  if(data.ready){
+   statusText.textContent='Fenrir loaded. Generating the example…'
+   started=performance.now()
+   worker.postMessage({id:1,line})
+  }else if(data.wav){
+   statusText.textContent='Generated locally in '+((performance.now()-started)/1000).toFixed(2)+' seconds. No fallback.'
+   sample.volume=0.35
+   sample.src=URL.createObjectURL(data.wav)
+   sample.hidden=false
+   worker.terminate()
+  }else fail(data)
+ }
+}catch(e){fail(e)}
+</script>
